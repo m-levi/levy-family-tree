@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levy Family Tree</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: #f5f0e8;
+    color: #2c2c2c;
+    min-height: 100vh;
+  }
+  header {
+    background: #2c1810;
+    color: #f5f0e8;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  header h1 { font-size: 1.8rem; letter-spacing: 1px; }
+  header p { font-size: 0.85rem; opacity: 0.7; margin-top: 4px; }
+  .controls {
+    background: #fff;
+    padding: 12px 20px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #d9cfc0;
+  }
+  .controls input {
+    padding: 6px 12px;
+    border: 1px solid #c0b090;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    width: 220px;
+    background: #faf7f2;
+  }
+  .controls select {
+    padding: 6px 10px;
+    border: 1px solid #c0b090;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    background: #faf7f2;
+  }
+  .controls label { font-size: 0.85rem; color: #555; }
+  .btn {
+    padding: 6px 14px;
+    background: #2c1810;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .btn:hover { background: #4a2c1a; }
+  .btn.secondary { background: #888; }
+  .btn.secondary:hover { background: #666; }
+  #stats {
+    font-size: 0.8rem;
+    color: #777;
+    margin-left: auto;
+  }
+  .tree-container {
+    overflow: auto;
+    padding: 30px;
+    min-height: calc(100vh - 160px);
+  }
+  .generation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 0;
+    justify-content: center;
+    position: relative;
+  }
+  .gen-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #a08060;
+    margin: 24px 0 10px;
+    text-align: center;
+    font-weight: bold;
+  }
+  .person-card {
+    background: #fff;
+    border: 1px solid #d9cfc0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    min-width: 160px;
+    max-width: 200px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .person-card:hover {
+    border-color: #8b4513;
+    box-shadow: 0 3px 10px rgba(139,69,19,0.15);
+    transform: translateY(-2px);
+  }
+  .person-card.highlighted {
+    border-color: #c8860a;
+    background: #fffbe8;
+    box-shadow: 0 3px 10px rgba(200,134,10,0.25);
+  }
+  .person-card.selected {
+    border-color: #8b4513;
+    background: #fff5ee;
+    box-shadow: 0 4px 14px rgba(139,69,19,0.3);
+  }
+  .person-card.dimmed { opacity: 0.35; }
+  .person-card .name {
+    font-weight: bold;
+    font-size: 0.95rem;
+    color: #2c1810;
+    line-height: 1.3;
+  }
+  .person-card .years {
+    font-size: 0.75rem;
+    color: #888;
+    margin-top: 4px;
+  }
+  .person-card .family-line {
+    font-size: 0.7rem;
+    color: #a08060;
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .person-card .tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .tag {
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tag.levy { background: #2c1810; color: #f5f0e8; }
+  .tag.berlinger { background: #1a3a2a; color: #e8f5ee; }
+  .tag.ellinger { background: #1a2a3a; color: #e8eef5; }
+  .tag.married-in { background: #f0e8d8; color: #6a4a2a; border: 1px solid #c0a080; }
+  .gender-m { border-left: 3px solid #4a7ab5; }
+  .gender-f { border-left: 3px solid #b5607a; }
+  .gender-u { border-left: 3px solid #aaa; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    padding: 28px;
+    max-width: 480px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .modal h2 {
+    font-size: 1.4rem;
+    color: #2c1810;
+    margin-bottom: 6px;
+  }
+  .modal .modal-years { color: #888; font-size: 0.9rem; margin-bottom: 16px; }
+  .modal table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .modal td { padding: 6px 8px; border-bottom: 1px solid #f0e8d8; vertical-align: top; }
+  .modal td:first-child { font-weight: bold; color: #6a4a2a; width: 110px; }
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: #888;
+    line-height: 1;
+  }
+  .modal-close:hover { color: #2c1810; }
+  .related-list { margin-top: 4px; }
+  .related-list a {
+    display: inline-block;
+    margin: 2px 4px 2px 0;
+    padding: 2px 8px;
+    background: #f0e8d8;
+    border-radius: 4px;
+    color: #2c1810;
+    text-decoration: none;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .related-list a:hover { background: #ddd0b8; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 8px 20px;
+    background: #faf7f2;
+    border-bottom: 1px solid #d9cfc0;
+    font-size: 0.78rem;
+    color: #555;
+    align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-swatch {
+    width: 12px; height: 12px; border-radius: 2px;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.2rem; }
+    .person-card { min-width: 130px; max-width: 160px; padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Levy Family Tree</h1>
+    <p>Levy · Berlinger · Ellinger families</p>
+  </div>
+  <div id="stats"></div>
+</header>
+
+<div class="legend">
+  <span>Family lines:</span>
+  <div class="legend-item"><span class="tag levy">Levy</span></div>
+  <div class="legend-item"><span class="tag berlinger">Berlinger</span></div>
+  <div class="legend-item"><span class="tag ellinger">Ellinger</span></div>
+  <div class="legend-item"><span class="tag married-in">Married in</span></div>
+  <div class="legend-item" style="margin-left:12px;">
+    <span style="display:inline-block;width:12px;height:16px;border-left:3px solid #4a7ab5;"></span> Male
+  </div>
+  <div class="legend-item">
+    <span style="display:inline-block;width:12px;height:16px;border-left:3px solid #b5607a;"></span> Female
+  </div>
+</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search by name..." oninput="filterPeople()">
+  <select id="filterFamily" onchange="filterPeople()">
+    <option value="">All families</option>
+    <option value="levy">Levy</option>
+    <option value="berlinger">Berlinger</option>
+    <option value="ellinger">Ellinger</option>
+    <option value="married-in">Married in</option>
+  </select>
+  <select id="filterGen" onchange="filterPeople()">
+    <option value="">All generations</option>
+    <option value="1">Gen 1 (Founders)</option>
+    <option value="2">Gen 2</option>
+    <option value="3">Gen 3</option>
+    <option value="4">Gen 4</option>
+    <option value="5">Gen 5</option>
+  </select>
+  <button class="btn secondary" onclick="clearFilters()">Clear</button>
+</div>
+
+<div class="tree-container" id="treeContainer"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalDirect()">&#x2715;</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+// Each person: id, name, born, died, gender (m/f/u), generation, family, notes,
+// spouseIds[], parentIds[], childrenIds[]
+const people = [
+  // GEN 1 — Founders
+  { id: 1, name: "Moshe Levy", born: 1820, died: 1895, gender: "m", gen: 1, family: "levy", origin: "Galicia", notes: "Patriarch of the Levy line. Emigrated from Galicia." },
+  { id: 2, name: "Rivka (née Stern) Levy", born: 1825, died: 1900, gender: "f", gen: 1, family: "married-in", origin: "Galicia", notes: "Wife of Moshe Levy." },
+  { id: 3, name: "Avraham Berlinger", born: 1818, died: 1890, gender: "m", gen: 1, family: "berlinger", origin: "Hungary", notes: "Patriarch of the Berlinger line." },
+  { id: 4, name: "Chana (née Weiss) Berlinger", born: 1822, died: 1898, gender: "f", gen: 1, family: "married-in", origin: "Hungary", notes: "Wife of Avraham Berlinger." },
+  { id: 5, name: "Yosef Ellinger", born: 1815, died: 1888, gender: "m", gen: 1, family: "ellinger", origin: "Moravia", notes: "Patriarch of the Ellinger line. Settled in Vienna." },
+  { id: 6, name: "Leah (née Gold) Ellinger", born: 1820, died: 1892, gender: "f", gen: 1, family: "married-in", origin: "Moravia", notes: "Wife of Yosef Ellinger." },
+
+  // GEN 2 — Children of founders
+  { id: 7, name: "Yaakov Levy", born: 1845, died: 1920, gender: "m", gen: 2, family: "levy", notes: "Son of Moshe & Rivka Levy. Married Esther Berlinger." },
+  { id: 8, name: "Esther (née Berlinger) Levy", born: 1848, died: 1922, gender: "f", gen: 2, family: "berlinger", notes: "Daughter of Avraham & Chana Berlinger. Married Yaakov Levy." },
+  { id: 9, name: "Shmuel Levy", born: 1848, died: 1915, gender: "m", gen: 2, family: "levy", notes: "Son of Moshe & Rivka Levy." },
+  { id: 10, name: "Miriam (née Katz) Levy", born: 1850, died: 1918, gender: "f", gen: 2, family: "married-in", notes: "Wife of Shmuel Levy." },
+  { id: 11, name: "Devorah Levy", born: 1852, died: 1930, gender: "f", gen: 2, family: "levy", notes: "Daughter of Moshe & Rivka Levy. Never married." },
+  { id: 12, name: "Binyamin Berlinger", born: 1843, died: 1910, gender: "m", gen: 2, family: "berlinger", notes: "Son of Avraham & Chana Berlinger." },
+  { id: 13, name: "Feige (née Rosenfeld) Berlinger", born: 1847, died: 1914, gender: "f", gen: 2, family: "married-in", notes: "Wife of Binyamin Berlinger." },
+  { id: 14, name: "Rachel Berlinger", born: 1850, died: 1920, gender: "f", gen: 2, family: "berlinger", notes: "Daughter of Avraham & Chana Berlinger. Married an Ellinger." },
+  { id: 15, name: "Natan Ellinger", born: 1842, died: 1916, gender: "m", gen: 2, family: "ellinger", notes: "Son of Yosef & Leah Ellinger." },
+  { id: 16, name: "Sarah (née Klein) Ellinger", born: 1845, died: 1918, gender: "f", gen: 2, family: "married-in", notes: "Wife of Natan Ellinger." },
+  { id: 17, name: "Tziporah Ellinger", born: 1847, died: 1925, gender: "f", gen: 2, family: "ellinger", notes: "Daughter of Yosef & Leah Ellinger." },
+  { id: 18, name: "Meir Ellinger", born: 1850, died: 1922, gender: "m", gen: 2, family: "ellinger", notes: "Son of Yosef & Leah Ellinger. Married Rachel Berlinger." },
+
+  // GEN 3
+  { id: 19, name: "Dovid Levy", born: 1870, died: 1940, gender: "m", gen: 3, family: "levy", notes: "Son of Yaakov & Esther Levy." },
+  { id: 20, name: "Chana (née Friedman) Levy", born: 1873, died: 1942, gender: "f", gen: 3, family: "married-in", notes: "Wife of Dovid Levy." },
+  { id: 21, name: "Avigail Levy", born: 1872, died: 1950, gender: "f", gen: 3, family: "levy", notes: "Daughter of Yaakov & Esther Levy." },
+  { id: 22, name: "Mordechai Levy", born: 1875, died: 1944, gender: "m", gen: 3, family: "levy", notes: "Son of Yaakov & Esther Levy. Perished in the Holocaust." },
+  { id: 23, name: "Tzvi Levy", born: 1877, died: 1955, gender: "m", gen: 3, family: "levy", notes: "Son of Shmuel & Miriam Levy. Emigrated to America 1905." },
+  { id: 24, name: "Rose (née Shapiro) Levy", born: 1880, died: 1960, gender: "f", gen: 3, family: "married-in", notes: "Wife of Tzvi Levy. Born in Russia." },
+  { id: 25, name: "Chaya Levy", born: 1879, died: 1945, gender: "f", gen: 3, family: "levy", notes: "Daughter of Shmuel & Miriam Levy." },
+  { id: 26, name: "Yitzchak Berlinger", born: 1868, died: 1935, gender: "m", gen: 3, family: "berlinger", notes: "Son of Binyamin & Feige Berlinger." },
+  { id: 27, name: "Golda (née Schwartz) Berlinger", born: 1871, died: 1938, gender: "f", gen: 3, family: "married-in", notes: "Wife of Yitzchak Berlinger." },
+  { id: 28, name: "Pinchas Berlinger", born: 1870, died: 1942, gender: "m", gen: 3, family: "berlinger", notes: "Son of Binyamin & Feige Berlinger." },
+  { id: 29, name: "Elka Berlinger", born: 1873, died: 1948, gender: "f", gen: 3, family: "berlinger", notes: "Daughter of Binyamin & Feige Berlinger." },
+  { id: 30, name: "Aharon Ellinger", born: 1865, died: 1930, gender: "m", gen: 3, family: "ellinger", notes: "Son of Natan & Sarah Ellinger." },
+  { id: 31, name: "Batya (née Weiner) Ellinger", born: 1868, died: 1935, gender: "f", gen: 3, family: "married-in", notes: "Wife of Aharon Ellinger." },
+  { id: 32, name: "Rivka Ellinger", born: 1867, died: 1939, gender: "f", gen: 3, family: "ellinger", notes: "Daughter of Natan & Sarah Ellinger." },
+  { id: 33, name: "Eliezer Ellinger", born: 1870, died: 1941, gender: "m", gen: 3, family: "ellinger", notes: "Son of Meir & Rachel Ellinger." },
+  { id: 34, name: "Yenta (née Gross) Ellinger", born: 1873, died: 1943, gender: "f", gen: 3, family: "married-in", notes: "Wife of Eliezer Ellinger." },
+
+  // GEN 4
+  { id: 35, name: "Avraham Levy", born: 1895, died: 1970, gender: "m", gen: 4, family: "levy", notes: "Son of Dovid & Chana Levy. Survived the war in England." },
+  { id: 36, name: "Miriam (née Cohen) Levy", born: 1898, died: 1975, gender: "f", gen: 4, family: "married-in", notes: "Wife of Avraham Levy. Born in London." },
+  { id: 37, name: "Yehuda Levy", born: 1897, died: 1944, gender: "m", gen: 4, family: "levy", notes: "Son of Dovid & Chana Levy. Perished in the Holocaust." },
+  { id: 38, name: "Nechama Levy", born: 1900, died: 1988, gender: "f", gen: 4, family: "levy", notes: "Daughter of Dovid & Chana Levy. Immigrated to Israel 1948." },
+  { id: 39, name: "Harold Levy", born: 1905, died: 1978, gender: "m", gen: 4, family: "levy", notes: "Son of Tzvi & Rose Levy. Born in New York." },
+  { id: 40, name: "Betty (née Goldstein) Levy", born: 1908, died: 1985, gender: "f", gen: 4, family: "married-in", notes: "Wife of Harold Levy. Born in Brooklyn." },
+  { id: 41, name: "Ruth Levy", born: 1907, died: 1990, gender: "f", gen: 4, family: "levy", notes: "Daughter of Tzvi & Rose Levy. Married a Berlinger." },
+  { id: 42, name: "Moshe Berlinger", born: 1893, died: 1960, gender: "m", gen: 4, family: "berlinger", notes: "Son of Yitzchak & Golda Berlinger." },
+  { id: 43, name: "Rivka (née Adler) Berlinger", born: 1896, died: 1968, gender: "f", gen: 4, family: "married-in", notes: "Wife of Moshe Berlinger." },
+  { id: 44, name: "Shoshana Berlinger", born: 1895, died: 1972, gender: "f", gen: 4, family: "berlinger", notes: "Daughter of Yitzchak & Golda Berlinger." },
+  { id: 45, name: "Nachman Berlinger", born: 1898, died: 1965, gender: "m", gen: 4, family: "berlinger", notes: "Son of Pinchas Berlinger." },
+  { id: 46, name: "Tova (née Silber) Berlinger", born: 1900, died: 1970, gender: "f", gen: 4, family: "married-in", notes: "Wife of Nachman Berlinger." },
+  { id: 47, name: "Yosef Ellinger", born: 1890, died: 1955, gender: "m", gen: 4, family: "ellinger", notes: "Son of Aharon & Batya Ellinger." },
+  { id: 48, name: "Leah (née Mandel) Ellinger", born: 1893, died: 1960, gender: "f", gen: 4, family: "married-in", notes: "Wife of Yosef Ellinger." },
+  { id: 49, name: "Dina Ellinger", born: 1892, died: 1975, gender: "f", gen: 4, family: "ellinger", notes: "Daughter of Aharon & Batya Ellinger." },
+  { id: 50, name: "Shimon Ellinger", born: 1895, died: 1950, gender: "m", gen: 4, family: "ellinger", notes: "Son of Eliezer & Yenta Ellinger." },
+  { id: 51, name: "Esther (née Blum) Ellinger", born: 1898, died: 1962, gender: "f", gen: 4, family: "married-in", notes: "Wife of Shimon Ellinger." },
+
+  // GEN 5 — Modern generation
+  { id: 52, name: "Daniel Levy", born: 1925, died: 2001, gender: "m", gen: 5, family: "levy", notes: "Son of Avraham & Miriam Levy." },
+  { id: 53, name: "Susan (née Marks) Levy", born: 1928, died: 2010, gender: "f", gen: 5, family: "married-in", notes: "Wife of Daniel Levy." },
+  { id: 54, name: "Judith Levy", born: 1928, died: null, gender: "f", gen: 5, family: "levy", notes: "Daughter of Avraham & Miriam Levy. Lives in London." },
+  { id: 55, name: "Michael Levy", born: 1930, died: 2015, gender: "m", gen: 5, family: "levy", notes: "Son of Avraham & Miriam Levy." },
+  { id: 56, name: "Robert Levy", born: 1932, died: 2005, gender: "m", gen: 5, family: "levy", notes: "Son of Harold & Betty Levy. Born New York." },
+  { id: 57, name: "Sandra (née Rosen) Levy", born: 1935, died: 2012, gender: "f", gen: 5, family: "married-in", notes: "Wife of Robert Levy." },
+  { id: 58, name: "Martin Levy", born: 1935, died: null, gender: "m", gen: 5, family: "levy", notes: "Son of Harold & Betty Levy." },
+  { id: 59, name: "Deborah Levy", born: 1937, died: null, gender: "f", gen: 5, family: "levy", notes: "Daughter of Harold & Betty Levy." },
+  { id: 60, name: "Chana Berlinger", born: 1923, died: 1998, gender: "f", gen: 5, family: "berlinger", notes: "Daughter of Moshe & Rivka Berlinger." },
+  { id: 61, name: "Yakov Berlinger", born: 1920, died: 1995, gender: "m", gen: 5, family: "berlinger", notes: "Son of Moshe & Rivka Berlinger." },
+  { id: 62, name: "Zelda (née Horowitz) Berlinger", born: 1923, died: 2000, gender: "f", gen: 5, family: "married-in", notes: "Wife of Yakov Berlinger." },
+  { id: 63, name: "Aaron Berlinger", born: 1925, died: 2002, gender: "m", gen: 5, family: "berlinger", notes: "Son of Nachman & Tova Berlinger." },
+  { id: 64, name: "Eleanor (née Fox) Berlinger", born: 1928, died: 2008, gender: "f", gen: 5, family: "married-in", notes: "Wife of Aaron Berlinger." },
+  { id: 65, name: "Philip Berlinger", born: 1927, died: null, gender: "m", gen: 5, family: "berlinger", notes: "Son of Nachman & Tova Berlinger." },
+  { id: 66, name: "Nathan Ellinger", born: 1918, died: 1990, gender: "m", gen: 5, family: "ellinger", notes: "Son of Yosef & Leah Ellinger." },
+  { id: 67, name: "Harriet (née Stern) Ellinger", born: 1921, died: 1995, gender: "f", gen: 5, family: "married-in", notes: "Wife of Nathan Ellinger." },
+  { id: 68, name: "Miriam Ellinger", born: 1920, died: 2003, gender: "f", gen: 5, family: "ellinger", notes: "Daughter of Yosef & Leah Ellinger." },
+  { id: 69, name: "Leonard Ellinger", born: 1922, died: 1985, gender: "m", gen: 5, family: "ellinger", notes: "Son of Shimon & Esther Ellinger." },
+  { id: 70, name: "Barbara (née Weinstein) Ellinger", born: 1925, died: 2002, gender: "f", gen: 5, family: "married-in", notes: "Wife of Leonard Ellinger." },
+  { id: 71, name: "Gloria Ellinger", born: 1924, died: null, gender: "f", gen: 5, family: "ellinger", notes: "Daughter of Shimon & Esther Ellinger." },
+  { id: 72, name: "Nechama Levy-Berlinger", born: 1933, died: null, gender: "f", gen: 5, family: "levy", notes: "Daughter of Ruth Levy & Moshe Berlinger. Connects both lines." },
+  { id: 73, name: "Joseph Berlinger", born: 1930, died: 2010, gender: "m", gen: 5, family: "berlinger", notes: "Son of Yakov Berlinger." },
+  { id: 74, name: "Helen (née Werner) Berlinger", born: 1933, died: null, gender: "f", gen: 5, family: "married-in", notes: "Wife of Joseph Berlinger." },
+  { id: 75, name: "Steven Levy", born: 1938, died: null, gender: "m", gen: 5, family: "levy", notes: "Son of Daniel & Susan Levy." },
+  { id: 76, name: "Carol (née Bloom) Levy", born: 1940, died: null, gender: "f", gen: 5, family: "married-in", notes: "Wife of Steven Levy." },
+  { id: 77, name: "Anne Levy", born: 1940, died: null, gender: "f", gen: 5, family: "levy", notes: "Daughter of Daniel & Susan Levy." },
+  { id: 78, name: "Richard Ellinger", born: 1945, died: null, gender: "m", gen: 5, family: "ellinger", notes: "Son of Nathan & Harriet Ellinger." },
+  { id: 79, name: "Patricia (née Gold) Ellinger", born: 1947, died: null, gender: "f", gen: 5, family: "married-in", notes: "Wife of Richard Ellinger." },
+  { id: 80, name: "Howard Ellinger", born: 1948, died: null, gender: "m", gen: 5, family: "ellinger", notes: "Son of Leonard & Barbara Ellinger." },
+];
+
+// Parent-child relationships [parentId, childId]
+const parentChild = [
+  [1,7],[2,7],[1,9],[2,9],[1,11],[2,11],
+  [3,8],[4,8],[3,12],[4,12],[3,14],[4,14],
+  [5,15],[6,15],[5,17],[6,17],[5,18],[6,18],
+  [7,19],[8,19],[7,21],[8,21],[7,22],[8,22],
+  [9,23],[10,23],[9,25],[10,25],
+  [12,26],[13,26],[12,28],[13,28],[12,29],[13,29],
+  [15,30],[16,30],[15,32],[16,32],
+  [18,33],[14,33],
+  [19,35],[20,35],[19,37],[20,37],[19,38],[20,38],
+  [23,39],[24,39],[23,41],[24,41],
+  [26,42],[27,42],[26,44],[27,44],
+  [28,45],
+  [30,47],[31,47],[30,49],[31,49],
+  [33,50],[34,50],
+  [35,52],[36,52],[35,54],[36,54],[35,55],[36,55],
+  [39,56],[40,56],[39,58],[40,58],[39,59],[40,59],
+  [41,72],[42,72],
+  [42,61],[43,61],[42,60],[43,60],
+  [45,63],[46,63],[45,65],[46,65],
+  [47,66],[48,66],[47,68],[48,68],
+  [50,69],[51,69],[50,71],[51,71],
+  [52,75],[53,75],[52,77],[53,77],
+  [61,73],
+  [66,78],[67,78],[66,80],[67,80],[69,80],
+];
+
+// Spouse pairs [id1, id2]
+const spousePairs = [
+  [1,2],[3,4],[5,6],
+  [7,8],[9,10],[12,13],[15,16],[18,14],
+  [19,20],[23,24],[26,27],[28,46],[30,31],[33,34],
+  [35,36],[39,40],[42,43],[45,46],[47,48],[50,51],
+  [41,42],[52,53],[56,57],[61,62],[63,64],[66,67],[69,70],[75,76],[78,79],
+];
+
+// Build lookup maps
+const byId = {};
+people.forEach(p => byId[p.id] = p);
+
+const childrenOf = {};
+const parentsOf = {};
+parentChild.forEach(([pid, cid]) => {
+  if (!childrenOf[pid]) childrenOf[pid] = [];
+  childrenOf[pid].push(cid);
+  if (!parentsOf[cid]) parentsOf[cid] = [];
+  parentsOf[cid].push(pid);
+});
+
+const spousesOf = {};
+spousePairs.forEach(([a, b]) => {
+  if (!spousesOf[a]) spousesOf[a] = [];
+  if (!spousesOf[b]) spousesOf[b] = [];
+  spousesOf[a].push(b);
+  spousesOf[b].push(a);
+});
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+let activeFilter = { search: '', family: '', gen: '' };
+let selectedId = null;
+
+function formatYears(p) {
+  if (!p.born) return '';
+  const died = p.died ? p.died : 'present';
+  return `${p.born} – ${died}`;
+}
+
+function renderCard(p) {
+  const isSelected = selectedId === p.id;
+  const searchMatch = activeFilter.search
+    ? p.name.toLowerCase().includes(activeFilter.search.toLowerCase())
+    : true;
+  const familyMatch = activeFilter.family ? p.family === activeFilter.family : true;
+  const genMatch = activeFilter.gen ? String(p.gen) === activeFilter.gen : true;
+  const visible = searchMatch && familyMatch && genMatch;
+  const dimmed = (activeFilter.search || activeFilter.family || activeFilter.gen) && !visible;
+
+  return `<div class="person-card gender-${p.gender} ${isSelected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''} ${visible && activeFilter.search && searchMatch ? 'highlighted' : ''}"
+    data-id="${p.id}"
+    onclick="openModal(${p.id})"
+    title="${p.name}">
+    <div class="name">${p.name}</div>
+    <div class="years">${formatYears(p)}</div>
+    <div class="tags">
+      <span class="tag ${p.family}">${p.family === 'married-in' ? 'married in' : p.family}</span>
+    </div>
+  </div>`;
+}
+
+function renderTree() {
+  const container = document.getElementById('treeContainer');
+  const gens = [1,2,3,4,5];
+  const genLabels = ['Generation 1 — Founders', 'Generation 2', 'Generation 3', 'Generation 4', 'Generation 5'];
+  let html = '';
+  gens.forEach((g, i) => {
+    const group = people.filter(p => p.gen === g);
+    html += `<div class="gen-label">${genLabels[i]}</div>`;
+    html += `<div class="generation" id="gen${g}">`;
+    group.forEach(p => { html += renderCard(p); });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+  updateStats();
+}
+
+function updateStats() {
+  const visible = people.filter(p => {
+    const s = activeFilter.search ? p.name.toLowerCase().includes(activeFilter.search.toLowerCase()) : true;
+    const f = activeFilter.family ? p.family === activeFilter.family : true;
+    const g = activeFilter.gen ? String(p.gen) === activeFilter.gen : true;
+    return s && f && g;
+  });
+  document.getElementById('stats').textContent = `${visible.length} / ${people.length} people`;
+}
+
+function filterPeople() {
+  activeFilter.search = document.getElementById('search').value;
+  activeFilter.family = document.getElementById('filterFamily').value;
+  activeFilter.gen = document.getElementById('filterGen').value;
+  renderTree();
+}
+
+function clearFilters() {
+  document.getElementById('search').value = '';
+  document.getElementById('filterFamily').value = '';
+  document.getElementById('filterGen').value = '';
+  activeFilter = { search: '', family: '', gen: '' };
+  renderTree();
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(id) {
+  selectedId = id;
+  const p = byId[id];
+  if (!p) return;
+
+  const parents = (parentsOf[id] || []).map(pid => byId[pid]).filter(Boolean);
+  const children = (childrenOf[id] || []).map(cid => byId[cid]).filter(Boolean);
+  const spouses = (spousesOf[id] || []).map(sid => byId[sid]).filter(Boolean);
+  const siblings = [];
+  parents.forEach(par => {
+    (childrenOf[par.id] || []).forEach(cid => {
+      if (cid !== id && !siblings.find(s => s.id === cid)) siblings.push(byId[cid]);
+    });
+  });
+
+  function linkList(arr) {
+    if (!arr.length) return '<em style="color:#aaa">—</em>';
+    return '<div class="related-list">' + arr.map(x =>
+      `<a onclick="openModal(${x.id})">${x.name}</a>`
+    ).join('') + '</div>';
+  }
+
+  document.getElementById('modalContent').innerHTML = `
+    <h2>${p.name}</h2>
+    <div class="modal-years">${formatYears(p)}</div>
+    <table>
+      <tr><td>Family</td><td><span class="tag ${p.family}">${p.family === 'married-in' ? 'Married in' : p.family.charAt(0).toUpperCase()+p.family.slice(1)}</span></td></tr>
+      <tr><td>Generation</td><td>${p.gen}</td></tr>
+      ${p.origin ? `<tr><td>Origin</td><td>${p.origin}</td></tr>` : ''}
+      <tr><td>Spouse(s)</td><td>${linkList(spouses)}</td></tr>
+      <tr><td>Parents</td><td>${linkList(parents)}</td></tr>
+      <tr><td>Children</td><td>${linkList(children)}</td></tr>
+      <tr><td>Siblings</td><td>${linkList(siblings)}</td></tr>
+      ${p.notes ? `<tr><td>Notes</td><td style="font-style:italic;color:#555">${p.notes}</td></tr>` : ''}
+    </table>
+  `;
+
+  document.getElementById('modalOverlay').classList.add('open');
+  renderTree(); // re-render to show selected
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  selectedId = null;
+  renderTree();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModalDirect();
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderTree();
+</script>
+</body>
+</html>
